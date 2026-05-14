@@ -221,7 +221,7 @@ hr.divider{border:none;border-top:1px solid var(--border);margin:1rem 0}
     <div class="topbar">
       <span class="topbar-title" id="topbarCrumb">Fichas de Locação</span>
       <span class="topbar-sep" id="topbarSep" style="display:none">›</span>
-      <input class="topbar-name hidden" id="contractNameInput" value="Novo Contrato" onchange="updateContractName(this.value)" onblur="updateContractName(this.value)">
+      <input class="topbar-name hidden" id="contractNameInput" value="Novo Contrato" oninput="updateContractName(this.value)" onchange="updateContractName(this.value)" onblur="updateContractName(this.value)">
       <div class="topbar-spacer"></div>
       <div class="topbar-status" id="saveStatus">
         <span class="dot" id="saveDot"></span>
@@ -847,6 +847,9 @@ function setSaveStatus(state, label) {
 async function saveCurrentContract() {
   if (!S.current) return;
   if (S.saving) return;
+  // Garante que o nome do campo seja capturado antes de salvar
+  const nameInput = document.getElementById('contractNameInput');
+  if (nameInput && nameInput.value.trim()) S.current.nome = nameInput.value.trim();
   S.saving = true;
   setSaveStatus('saving','Salvando...');
   document.getElementById('saveBtn').disabled = true;
@@ -854,7 +857,11 @@ async function saveCurrentContract() {
   S.current.atualizadoEm = new Date().toISOString();
 
   const rawName = S.current.nome || 'contrato';
-  const safeName = rawName.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/_+/g,'_').substring(0,40);
+  const safeName = rawName
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9]/g,'_')
+    .replace(/_+/g,'_').replace(/^_|_$/g,'')
+    .substring(0,50);
   const fname = S.fname || `${safeName}_${Date.now()}.json`;
 
   try {
