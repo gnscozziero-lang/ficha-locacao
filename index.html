@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fichas de Locação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sidebar:#0f172a;--sidebar-hover:#1e293b;--sidebar-active:#1d4ed8;--sidebar-text:#cbd5e1;--sidebar-muted:#64748b;
+  --bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;--border-strong:#cbd5e1;
+  --text:#0f172a;--muted:#64748b;--placeholder:#94a3b8;
+  --amber:#d97706;--amber-bg:#fffbeb;--amber-border:#fde68a;
+  --red:#dc2626;--red-bg:#fef2f2;--red-border:#fecaca;
+  --green:#059669;--green-bg:#ecfdf5;--green-border:#a7f3d0;
+  --blue:#2563eb;--blue-bg:#eff6ff;--blue-border:#bfdbfe;
+  --radius:8px;--radius-lg:12px;
+}
+html,body{height:100%;overflow:hidden;font-family:'Source Sans 3',sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--card);border-radius:var(--radius-lg);padding:2rem;width:440px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{font-family:'Libre Baskerville',serif;font-size:20px;font-weight:400;margin-bottom:.5rem}
+.modal p{color:var(--muted);font-size:13px;margin-bottom:1.5rem;line-height:1.6}
+.modal label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:6px}
+.modal input{width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;font-family:inherit;margin-bottom:1rem;background:var(--bg)}
+.modal input:focus{outline:none;border-color:var(--blue)}
+.modal-footer{display:flex;gap:.75rem;justify-content:flex-end;margin-top:.5rem}
+
+/* LAYOUT */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:248px;min-width:248px;background:var(--sidebar);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.sidebar-logo{font-family:'Libre Baskerville',serif;font-size:15px;color:#f1f5f9;font-weight:400;letter-spacing:.02em}
+.sidebar-sub{font-size:11px;color:var(--sidebar-muted);margin-top:2px}
+.sidebar-section{padding:.75rem 1rem .25rem;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sidebar-muted)}
+.sidebar-item{display:flex;align-items:center;gap:8px;padding:8px 1rem;cursor:pointer;border-radius:0;transition:background .15s;color:var(--sidebar-text);font-size:13px;border:none;background:none;width:100%;text-align:left}
+.sidebar-item:hover{background:var(--sidebar-hover)}
+.sidebar-item.active{background:rgba(29,78,216,.25);color:#93c5fd;border-right:2px solid var(--sidebar-active)}
+.sidebar-item.done .dot{background:var(--green)}
+.sidebar-item .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15);flex-shrink:0}
+.sidebar-item .label{flex:1;font-size:12.5px}
+.sidebar-item .pct{font-size:10px;color:var(--sidebar-muted)}
+.sidebar-contracts{flex:1;overflow-y:auto;padding:.5rem 0}
+.sidebar-contracts::-webkit-scrollbar{width:3px}
+.sidebar-contracts::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+.sidebar-footer{padding:1rem;border-top:1px solid rgba(255,255,255,.07)}
+.sidebar-btn{width:100%;padding:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);color:var(--sidebar-text);font-size:12.5px;cursor:pointer;font-family:inherit;transition:all .15s}
+.sidebar-btn:hover{background:rgba(255,255,255,.12)}
+.sidebar-btn.primary{background:var(--sidebar-active);border-color:var(--sidebar-active);color:white;margin-bottom:.5rem}
+.sidebar-btn.primary:hover{background:#1e40af}
+.contract-item{display:flex;align-items:center;padding:8px 1rem 8px .75rem;cursor:pointer;transition:background .15s;border-left:2px solid transparent}
+.contract-item:hover{background:var(--sidebar-hover)}
+.contract-item.active{background:rgba(29,78,216,.2);border-left-color:var(--sidebar-active)}
+.contract-item .ci-name{color:#e2e8f0;font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contract-item .ci-date{color:var(--sidebar-muted);font-size:10px;margin-top:1px}
+.contract-dot{width:7px;height:7px;border-radius:50%;background:var(--sidebar-muted);margin-right:8px;flex-shrink:0}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 1.5rem;height:56px;display:flex;align-items:center;gap:1rem;flex-shrink:0}
+.topbar-title{font-family:'Libre Baskerville',serif;font-size:14px;font-weight:400;color:var(--muted)}
+.topbar-name{border:none;background:none;font-family:'Libre Baskerville',serif;font-size:15px;color:var(--text);cursor:text;padding:4px 6px;border-radius:4px;min-width:200px}
+.topbar-name:hover{background:var(--bg)}
+.topbar-name:focus{outline:none;background:var(--blue-bg);border-color:var(--blue)}
+.topbar-sep{color:var(--border-strong);font-size:18px}
+.topbar-spacer{flex:1}
+.topbar-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.topbar-status .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.topbar-status .dot.saving{background:var(--amber);animation:pulse 1s infinite}
+.topbar-status .dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn{padding:7px 16px;border-radius:var(--radius);font-size:13px;font-family:inherit;font-weight:500;cursor:pointer;border:1px solid var(--border-strong);background:var(--card);color:var(--text);transition:all .15s}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:white}
+.btn.primary:hover{background:#1d4ed8}
+.btn.danger{background:var(--red-bg);border-color:var(--red-border);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+.content::-webkit-scrollbar{width:5px}
+.content::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+
+/* HOME */
+.home{max-width:560px;margin:3rem auto;text-align:center}
+.home h1{font-family:'Libre Baskerville',serif;font-size:26px;font-weight:400;margin-bottom:.75rem}
+.home p{color:var(--muted);line-height:1.7;margin-bottom:2rem}
+.home-actions{display:flex;gap:1rem;justify-content:center}
+.home-empty{color:var(--muted);font-size:13px;margin-top:1rem}
+
+/* FORM */
+.form-block{max-width:760px}
+.block-header{margin-bottom:1.5rem}
+.block-header h2{font-family:'Libre Baskerville',serif;font-size:20px;font-weight:400;color:var(--text)}
+.block-header p{color:var(--muted);font-size:13px;margin-top:.35rem;line-height:1.5}
+.part-tag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 10px;border-radius:20px;margin-bottom:1rem;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.part-tag.ind{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-border)}
+.field-group{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:.75rem}
+.field-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:.5rem}
+.field-label{font-size:13px;font-weight:600;color:var(--text)}
+.field-req{color:var(--red);margin-left:2px}
+.field-input{width:100%;padding:9px 11px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:13px;font-family:inherit;color:var(--text);background:var(--bg);transition:border .15s}
+.field-input:focus{outline:none;border-color:var(--blue);background:white}
+.field-input::placeholder{color:var(--placeholder)}
+textarea.field-input{resize:vertical;min-height:72px}
+.status-sel{padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:12px;font-family:inherit;background:white;cursor:pointer;color:var(--muted);height:36px;min-width:130px}
+.status-sel option{color:var(--text)}
+.status-sel.preenchido{background:#ecfdf5;border-color:var(--green-border);color:var(--green);font-weight:500}
+.status-sel.aberto{background:#fffbeb;border-color:var(--amber-border);color:var(--amber);font-weight:500}
+.status-sel.negociacao{background:#fef2f2;border-color:var(--red-border);color:var(--red);font-weight:500}
+.note{font-size:12px;line-height:1.6;padding:8px 11px;border-radius:6px;margin-top:6px;border-left:3px solid}
+.note.info{background:var(--blue-bg);border-color:var(--blue);color:#1e40af}
+.note.warning{background:var(--amber-bg);border-color:var(--amber);color:#92400e}
+.note.danger{background:var(--red-bg);border-color:var(--red);color:#991b1b}
+.note.success{background:var(--green-bg);border-color:var(--green);color:#065f46}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.field-full{grid-column:1/-1}
+.block-nav{display:flex;justify-content:space-between;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)}
+
+/* PROGRESS BAR */
+.progress-wrap{background:var(--card);border-bottom:1px solid var(--border);padding:.5rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-shrink:0}
+.progress-bar{flex:1;height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:4px;transition:width .3s}
+.progress-label{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* SUMMARY */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1.5rem}
+.summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
+.summary-card h4{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+.summary-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
+.summary-row:last-child{border:none}
+.summary-row .sr-label{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.badge.preenchido{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.badge.aberto{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.badge.negociacao{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.badge.sem{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:2000;display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.75rem 1rem;border-radius:var(--radius);font-size:13px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideIn .2s ease;max-width:320px}
+.toast.success{background:var(--green-bg);border:1px solid var(--green-border);color:#065f46}
+.toast.error{background:var(--red-bg);border:1px solid var(--red-border);color:#991b1b}
+.toast.info{background:var(--blue-bg);border:1px solid var(--blue-border);color:#1e40af}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* MISC */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-state svg{margin-bottom:1rem;opacity:.3}
+.empty-state p{font-size:13px}
+hr.divider{border:none;border-top:1px solid var(--border);margin:1rem 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD MODAL -->
+<div class="overlay" id="passwordModal">
+  <div class="modal" style="width:360px">
+    <h2>Acesso restrito</h2>
+    <p>Insira a senha para acessar as fichas de locação.</p>
+    <label>Senha</label>
+    <input type="password" id="passwordInput" placeholder="••••" maxlength="20" autocomplete="off" onkeydown="if(event.key==='Enter')checkPassword()">
+    <div id="passwordError" style="display:none;font-size:12px;color:var(--red);margin:-0.5rem 0 1rem">Senha incorreta. Tente novamente.</div>
+    <div class="modal-footer">
+      <button class="btn primary" onclick="checkPassword()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG MODAL -->
+<div class="overlay hidden" id="configModal">
+  <div class="modal">
+    <h2>Configuração inicial</h2>
+    <p>Insira seu token do GitHub (PAT) para habilitar o salvamento automático dos contratos. O token é armazenado apenas neste navegador e nunca sai do seu computador.</p>
+    <label>Token de acesso (PAT)</label>
+    <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+    <div style="font-size:12px;color:var(--muted);margin:-0.5rem 0 1rem;line-height:1.6">
+      Repositório: <strong>gnscozziero-lang / contratos-locacao</strong>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="testBtn" onclick="testConnection()">Testar conexão</button>
+      <button class="btn primary" onclick="saveConfig()">Salvar e entrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">Fichas de Locação</div>
+      <div class="sidebar-sub">Scozziero Advocacia</div>
+    </div>
+
+    <div style="padding:.75rem 1rem .25rem">
+      <div class="sidebar-section" style="padding:0 0 .5rem">Contratos salvos</div>
+      <div id="contractList" class="sidebar-contracts" style="max-height:180px"></div>
+    </div>
+
+    <div id="blockNav" class="hidden" style="flex:1;overflow-y:auto">
+      <div class="sidebar-section">Seções</div>
+      <div style="padding:.25rem .5rem .25rem .5rem;font-size:10px;color:var(--sidebar-muted);text-transform:uppercase;letter-spacing:.06em">Parte comum</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="sidebar-btn primary" onclick="newContract()">+ Novo contrato</button>
+      <button class="sidebar-btn" onclick="showConfig()">Configurações</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbarCrumb">Fichas de Locação</span>
+      <span class="topbar-sep" id="topbarSep" style="display:none">›</span>
+      <input class="topbar-name hidden" id="contractNameInput" value="Novo Contrato" onchange="updateContractName(this.value)" onblur="updateContractName(this.value)">
+      <div class="topbar-spacer"></div>
+      <div class="topbar-status" id="saveStatus">
+        <span class="dot" id="saveDot"></span>
+        <span id="saveLabel">Pronto</span>
+      </div>
+      <button class="btn primary hidden" id="saveBtn" onclick="saveCurrentContract()">Salvar no GitHub</button>
+    </div>
+
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <span class="progress-label" id="progressLabel">0% preenchido</span>
+    </div>
+
+    <div class="content" id="mainContent">
+      <!-- home or form rendered here -->
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const GH = {
+  owner: 'gnscozziero-lang',
+  repo: 'contratos-locacao',
+  branch: 'main',
+  h() {
+    return {
+      'Authorization': `token ${localStorage.getItem('gh_token')||''}`,
+      'Accept': 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json'
+    };
+  },
+  async list() {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${this.owner}/${this.repo}/contents/dados`, {headers:this.h()});
+      if (r.status === 404) return [];
+      if (!r.ok) return [];
+      const d = await r.json();
+      return Array.isArray(d) ? d.filter(f => f.name.endsWith('.json')) : [];
+    } catch(e) { return []; }
+  },
+  async get(fname) {
+    const r = await fetch(`https://api.github.com/repos/${this.owner}/${this.repo}/contents/dados/${fname}`, {headers:this.h()});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    return { content: JSON.parse(b64dec(d.content)), sha: d.sha };
+  },
+  async put(fname, content, sha) {
+    const body = {
+      message: `Atualização: ${fname} — ${new Date().toLocaleString('pt-BR')}`,
+      content: b64enc(JSON.stringify(content, null, 2)),
+      branch: this.branch
+    };
+    if (sha) body.sha = sha;
+    const r = await fetch(`https://api.github.com/repos/${this.owner}/${this.repo}/contents/dados/${fname}`, {
+      method:'PUT', headers:this.h(), body:JSON.stringify(body)
+    });
+    if (!r.ok) { const e=await r.json(); throw new Error(e.message||`HTTP ${r.status}`); }
+    const d = await r.json();
+    return d.content.sha;
+  },
+  async test() {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${this.owner}/${this.repo}`, {headers:this.h()});
+      return r.ok;
+    } catch(e) { return false; }
+  }
+};
+
+function b64enc(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function b64dec(str) {
+  return decodeURIComponent(escape(atob(str.replace(/\n/g,''))));
+}
+
+// ─── APP STATE ────────────────────────────────────────────
+const S = {
+  contracts: [],
+  current: null,
+  sha: null,
+  fname: null,
+  block: 'A',
+  dirty: false,
+  saving: false
+};
+
+// ─── FORM DEFINITION ──────────────────────────────────────
+const BLOCKS = [
+  {
+    id:'A', title:'Bloco A — Locador', desc:'Dados de quem cede o imóvel. Comum aos dois contratos.',
+    tag:'Parte comum', tagClass:'',
+    path:'blocoA',
+    fields:[
+      {k:'nomeLocador', l:'Nome / Razão social', t:'text', p:'Nome completo ou razão social do locador'},
+      {k:'cpfCnpj', l:'CPF / CNPJ', t:'text', p:'Número do documento'},
+      {k:'rgRegistro', l:'RG / Número de registro (se PJ)', t:'text', p:'RG ou número do ato constitutivo'},
+      {k:'estadoCivil', l:'Estado civil / Regime de bens', t:'text', p:'Se pessoa física', note:{type:'danger',text:'Se casado, verificar se o cônjuge precisa assinar. Regime de comunhão universal ou parcial pode exigir assinatura de ambos.'}},
+      {k:'endereco', l:'Endereço completo do locador', t:'text', p:'Rua, número, complemento, bairro, cidade, estado, CEP', full:true},
+      {k:'representante', l:'Representante legal (se PJ ou procurador)', t:'text', p:'Nome completo do signatário', note:{type:'danger',text:'Verificar se há procuração com poderes específicos para locar e qual o prazo de validade. Poderes expirados invalidam o contrato.'}},
+      {k:'matricula', l:'Matrícula do imóvel', t:'text', p:'Número da matrícula no Cartório de Registro de Imóveis', note:{type:'danger',text:'Solicitar certidão de ônus atualizada (últimos 30 dias). Imóvel com hipoteca, penhora ou alienação fiduciária exige análise antes de assinar.'}},
+      {k:'cartorio', l:'Cartório de Registro de Imóveis', t:'text', p:'Nome e cidade do cartório'}
+    ]
+  },
+  {
+    id:'B', title:'Bloco B — Conjunto Imobiliário', desc:'Descrição técnica do terreno e dos 4 prédios. Base para o anexo descritivo de ambos os contratos.',
+    tag:'Parte comum', tagClass:'',
+    path:'blocoB',
+    fields:[
+      {k:'enderecoConjunto', l:'Endereço do conjunto', t:'text', p:'Rua, número, bairro, cidade, estado, CEP', full:true, note:{type:'warning',text:'Este é o endereço-base dos CNPJs. Cada empresa usará este endereço com complemento diferente (ex.: Prédio A). Confirmar se a prefeitura atribui numeração predial individualizada.'}},
+      {k:'areaTerrenoTotal', l:'Área total do terreno (m²)', t:'text', p:'Conforme matrícula ou medição'},
+      {k:'areaConstruidaTotal', l:'Área construída total (m²)', t:'text', p:'Soma dos 4 prédios'},
+      {k:'predioANome', l:'Prédio A — Denominação', t:'text', p:'Ex.: Prédio A ou nome convencionado'},
+      {k:'predioAArea', l:'Prédio A — Área (m²)', t:'text', p:'Área construída'},
+      {k:'predioBNome', l:'Prédio B — Denominação', t:'text', p:'Ex.: Prédio B'},
+      {k:'predioBArea', l:'Prédio B — Área (m²)', t:'text', p:'Área construída'},
+      {k:'predioCNome', l:'Prédio C — Denominação', t:'text', p:'Ex.: Prédio C'},
+      {k:'predioCArea', l:'Prédio C — Área (m²)', t:'text', p:'Área construída'},
+      {k:'predioDNome', l:'Prédio D — Denominação', t:'text', p:'Ex.: Prédio D'},
+      {k:'predioDArea', l:'Prédio D — Área (m²)', t:'text', p:'Área construída'},
+      {k:'infraCompartilhada', l:'Infraestrutura compartilhada', t:'textarea', p:'Ex.: guarita, portaria, estacionamento, refeitório, medidores de energia, poço, câmeras...', full:true, note:{type:'danger',text:'Tudo que é compartilhado precisa ter regras claras: quem pode usar, em qual horário, quem paga manutenção e como é feito o rateio.'}},
+      {k:'plantaCroqui', l:'Planta ou croqui disponível', t:'text', p:'Formato e como será obtido (PDF, imagem, DWG exportado)', full:true, note:{type:'success',text:'A planta ou croqui será o Anexo I de ambos os contratos, com indicação visual de qual prédio pertence a qual contrato.'}}
+    ]
+  },
+  {
+    id:'C', title:'Bloco C — Condições Gerais', desc:'Regras aplicáveis a ambos os contratos. O que for definido aqui será cláusula espelhada nos dois instrumentos.',
+    tag:'Parte comum', tagClass:'',
+    path:'blocoC',
+    fields:[
+      {k:'indiceReajuste', l:'Índice de reajuste', t:'text', p:'Ex.: IGPM, IPCA, INPC', note:{type:'warning',text:'Para contratos comerciais, IGPM e IPCA são os mais usados. Definir o mesmo índice para os dois contratos evita distorções no valor total pago ao locador.'}},
+      {k:'periodicidadeReajuste', l:'Periodicidade do reajuste', t:'text', p:'Ex.: anual, na data de aniversário do contrato'},
+      {k:'iptuResponsabilidade', l:'IPTU — responsabilidade e rateio', t:'textarea', p:'Locador absorve, ou locatários pagam? Se locatários, como é o rateio?', full:true, note:{type:'danger',text:'Terreno único = um único carnê de IPTU. Se os locatários pagarão, o contrato precisa definir critério objetivo de rateio e quem faz o pagamento ao município.'}},
+      {k:'regrasAreasComuns', l:'Regras de uso das áreas comuns', t:'textarea', p:'Acesso ao terreno, horário de funcionamento, regras de convivência, descarte de resíduos...', full:true},
+      {k:'obrasAreasComuns', l:'Obras e benfeitorias nas áreas comuns', t:'textarea', p:'Quem pode autorizar obras em áreas comuns? Quem paga? O que fica após o término?', full:true, note:{type:'danger',text:'Sem essa definição, uma empresa pode fazer obra que impacta o uso da outra, sem mecanismo de controle ou ressarcimento previsto.'}},
+      {k:'foro', l:'Foro de eleição', t:'text', p:'Cidade onde eventuais disputas serão resolvidas', note:{type:'success',text:'Recomendável usar o mesmo foro nos dois contratos para facilitar eventual ação conjunta.'}}
+    ]
+  },
+  {
+    id:'D1', title:'Bloco D — Locatária 1', desc:'Qualificação completa da primeira empresa locatária.',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoD',
+    fields:[
+      {k:'razaoSocial', l:'Razão social', t:'text', p:'Razão social completa conforme CNPJ', full:true},
+      {k:'cnpj', l:'CNPJ', t:'text', p:'XX.XXX.XXX/XXXX-XX'},
+      {k:'ie', l:'Inscrição Estadual (IE)', t:'text', p:'IE atual ou situação cadastral'},
+      {k:'enderecoSede', l:'Endereço sede (atual)', t:'text', p:'Endereço atual antes da mudança, se houver', full:true},
+      {k:'complementoFiscal', l:'Complemento do endereço fiscal no imóvel', t:'text', p:'Ex.: Prédio A — usar exatamente este texto no CNPJ e IE', full:true, note:{type:'warning',text:'Este campo é crítico. O complemento deve ser idêntico no contrato e no cadastro da Receita Federal e SEFAZ. Divergências geram duplicidade cadastral.'}},
+      {k:'representante', l:'Representante legal', t:'text', p:'Nome completo do signatário'},
+      {k:'cpfRepresentante', l:'CPF do representante', t:'text', p:'CPF e cargo'},
+      {k:'poderes', l:'Poderes de assinatura', t:'text', p:'Contrato social / procuração — fonte dos poderes', full:true, note:{type:'danger',text:'Verificar se o contrato social autoriza locação por esse valor e prazo, ou se exige deliberação societária prévia.'}},
+      {k:'atividade', l:'Atividade exercida no imóvel', t:'text', p:'CNAE principal e descrição da atividade', full:true, note:{type:'warning',text:'A atividade declarada no contrato precisa ser compatível com o CNAE e com o uso permitido pelo zoneamento municipal.'}}
+    ]
+  },
+  {
+    id:'E1', title:'Bloco E — Prédios Locados (L1)', desc:'Descrição exata do que está sendo cedido à primeira empresa.',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoE',
+    fields:[
+      {k:'prediosIncluidos', l:'Prédios incluídos neste contrato', t:'text', p:'Ex.: Prédio A e Prédio B — usar exatamente a nomenclatura do Bloco B', full:true, note:{type:'success',text:'Usar exatamente as denominações do Bloco B. Qualquer variação cria divergência documental.'}},
+      {k:'areaTotalLocada', l:'Área total locada (m²)', t:'text', p:'Soma das áreas dos prédios deste contrato'},
+      {k:'areaTerreno', l:'Uso de área de terreno externo aos prédios', t:'text', p:'Área de manobra, pátio, estacionamento exclusivo (m²)', note:{type:'danger',text:'Se a empresa vai usar área de terreno fora dos prédios, essa área precisa estar descrita e, se exclusiva, incluída no objeto locado.'}},
+      {k:'estadoConservacao', l:'Estado de conservação dos prédios', t:'textarea', p:'Piso, cobertura, elétrica, hidráulica, paredes, portões...', full:true, note:{type:'danger',text:'O estado de conservação descrito aqui vira laudo de vistoria de entrada. Quanto mais detalhado, menor o risco de conflito na devolução.'}},
+      {k:'instalacoes', l:'Instalações e equipamentos incluídos', t:'textarea', p:'Ex.: mezanino, pontes rolantes, quadros elétricos, câmeras, sistema de incêndio...', full:true},
+      {k:'excluido', l:'O que está expressamente excluído da locação', t:'textarea', p:'Ex.: Prédio C e Prédio D (objeto do outro contrato)...', full:true, note:{type:'success',text:'Nomear explicitamente o que está excluído é tão importante quanto descrever o que está incluído.'}}
+    ]
+  },
+  {
+    id:'F1', title:'Bloco F — Condições Financeiras (L1)', desc:'',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoF',
+    fields:[
+      {k:'valorAluguel', l:'Valor mensal do aluguel (R$)', t:'text', p:'Valor em reais por extenso e numeral'},
+      {k:'vencimento', l:'Dia de vencimento', t:'text', p:'Ex.: todo dia 10 de cada mês'},
+      {k:'formaPagamento', l:'Forma de pagamento', t:'text', p:'PIX, TED, boleto — dados bancários do locador'},
+      {k:'multaAtraso', l:'Multa por atraso', t:'text', p:'Ex.: 2% sobre o valor devido', note:{type:'success',text:'2% é o padrão para contratos comerciais. Acima disso pode ser contestado.'}},
+      {k:'jurosMora', l:'Juros de mora', t:'text', p:'Ex.: 1% ao mês'},
+      {k:'desconto', l:'Desconto por pontualidade (se houver)', t:'text', p:'% de desconto e condição'},
+      {k:'encargos', l:'Encargos de responsabilidade do locatário', t:'textarea', p:'Energia, água, internet, IPTU proporcional, taxa de lixo...', full:true},
+      {k:'carencia', l:'Carência ou desconto inicial (se houver)', t:'text', p:'Ex.: 1 mês sem pagamento para reforma...', full:true, note:{type:'danger',text:'Se houver carência, definir se ela se perde em caso de rescisão antecipada e se o valor é cobrado retroativamente.'}}
+    ]
+  },
+  {
+    id:'G1', title:'Bloco G — Prazo e Rescisão (L1)', desc:'',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoG',
+    fields:[
+      {k:'dataInicio', l:'Data de início', t:'text', p:'DD/MM/AAAA'},
+      {k:'prazo', l:'Prazo total', t:'text', p:'Ex.: 24, 36 ou 60 meses', note:{type:'info',text:'Contratos com prazo igual ou superior a 5 anos registrados em cartório garantem ao locatário o direito à ação renovatória.'}},
+      {k:'renovacao', l:'Renovação automática', t:'text', p:'Sim/Não — prazo de renovação e aviso para não renovar'},
+      {k:'avisoPrevio', l:'Aviso prévio para rescisão', t:'text', p:'Ex.: 30 ou 60 dias de antecedência'},
+      {k:'multaLocatario', l:'Multa por rescisão antecipada pelo locatário', t:'text', p:'Ex.: 3 aluguéis vigentes, proporcional ao tempo restante', note:{type:'danger',text:'Definir se a multa é fixa ou proporcional ao tempo restante. A proporcional é mais equilibrada e menos questionada judicialmente.'}},
+      {k:'multaLocador', l:'Multa por rescisão antecipada pelo locador', t:'text', p:'Penalidade equivalente ao locatário ou assimétrica?', note:{type:'danger',text:'Frequentemente ignorado. Se o locador vender o imóvel ou quiser retomá-lo antes do prazo, qual é a penalidade?'}},
+      {k:'rescisaoImediata', l:'Hipóteses de rescisão imediata (sem multa)', t:'textarea', p:'Inadimplência, sinistro total, desapropriação, uso indevido...', full:true}
+    ]
+  },
+  {
+    id:'H1', title:'Bloco H — Garantia Locatícia (L1)', desc:'',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoH',
+    fields:[
+      {k:'modalidade', l:'Modalidade de garantia', t:'text', p:'Caução, fiança, seguro-fiança ou título de capitalização', full:true, note:{type:'success',text:'A Lei do Inquilinato proíbe exigir mais de uma modalidade de garantia no mesmo contrato.'}},
+      {k:'valorGarantia', l:'Valor da garantia', t:'text', p:'Ex.: 3 aluguéis (para caução em dinheiro)', note:{type:'danger',text:'Caução em dinheiro: limite legal de 3 aluguéis. Acima disso é nulo de pleno direito.'}},
+      {k:'dadosFiador', l:'Dados do fiador (se fiança)', t:'text', p:'Nome, CPF, estado civil, profissão, bem de garantia', note:{type:'danger',text:'Se o fiador for casado, o cônjuge também precisa assinar. Verificar se o bem de garantia não é bem de família.'}},
+      {k:'liberacao', l:'Condições de liberação da garantia', t:'text', p:'Ex.: após vistoria de saída aprovada, quitação de todos os encargos'}
+    ]
+  },
+  {
+    id:'I1', title:'Bloco I — Condições Especiais (L1)', desc:'',
+    tag:'Contrato 1', tagClass:'ind',
+    path:'contrato1.blocoI',
+    fields:[
+      {k:'obras', l:'Obras e benfeitorias nos prédios locados', t:'textarea', p:'Quais obras estão autorizadas? Precisam de aprovação prévia? Quem paga? O que fica ao final?', full:true, note:{type:'danger',text:'Benfeitorias úteis e necessárias feitas pelo locatário podem gerar direito de indenização ou retenção se o contrato não regular expressamente o tema.'}},
+      {k:'sublocacao', l:'Sublocação permitida?', t:'text', p:'Sim/Não — se sim, sob quais condições'},
+      {k:'cessao', l:'Cessão da locação permitida?', t:'text', p:'Sim/Não — ex.: em caso de venda da empresa'},
+      {k:'vagas', l:'Vagas de estacionamento exclusivas', t:'text', p:'Quantidade e localização (incluir no croqui)'},
+      {k:'horario', l:'Horário de acesso ao imóvel', t:'text', p:'Funcionamento 24h, dias úteis, finais de semana...'},
+      {k:'outras', l:'Outras condições relevantes', t:'textarea', p:'Seguro do imóvel, equipamentos, restrições ambientais, licenciamento...', full:true}
+    ]
+  },
+  {
+    id:'D2', title:'Bloco D — Locatária 2', desc:'Qualificação completa da segunda empresa locatária.',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoD',
+    fields:[
+      {k:'razaoSocial', l:'Razão social', t:'text', p:'Razão social completa conforme CNPJ', full:true},
+      {k:'cnpj', l:'CNPJ', t:'text', p:'XX.XXX.XXX/XXXX-XX'},
+      {k:'ie', l:'Inscrição Estadual (IE)', t:'text', p:'IE atual ou situação cadastral'},
+      {k:'enderecoSede', l:'Endereço sede (atual)', t:'text', p:'Endereço atual antes da mudança, se houver', full:true},
+      {k:'complementoFiscal', l:'Complemento do endereço fiscal no imóvel', t:'text', p:'Ex.: Prédio C — deve ser diferente do complemento da Locatária 1', full:true, note:{type:'warning',text:'Deve ser diferente do complemento da Locatária 1. Os dois complementos precisam ser definidos antes de protocolar a atualização cadastral.'}},
+      {k:'representante', l:'Representante legal', t:'text', p:'Nome completo do signatário'},
+      {k:'cpfRepresentante', l:'CPF do representante', t:'text', p:'CPF e cargo'},
+      {k:'poderes', l:'Poderes de assinatura', t:'text', p:'Contrato social / procuração — fonte dos poderes', full:true},
+      {k:'atividade', l:'Atividade exercida no imóvel', t:'text', p:'CNAE principal e descrição da atividade', full:true}
+    ]
+  },
+  {
+    id:'E2', title:'Bloco E — Prédios Locados (L2)', desc:'',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoE',
+    fields:[
+      {k:'prediosIncluidos', l:'Prédios incluídos neste contrato', t:'text', p:'Ex.: Prédio C e Prédio D — sem sobreposição com o Contrato 1', full:true, note:{type:'danger',text:'Confirmar que não há sobreposição com os prédios listados no Contrato 1. Cada prédio pode constar em apenas um dos contratos.'}},
+      {k:'areaTotalLocada', l:'Área total locada (m²)', t:'text', p:'Soma das áreas dos prédios deste contrato'},
+      {k:'areaTerreno', l:'Uso de área de terreno externo aos prédios', t:'text', p:'Área de manobra, pátio, estacionamento exclusivo (m²)'},
+      {k:'estadoConservacao', l:'Estado de conservação dos prédios', t:'textarea', p:'Piso, cobertura, elétrica, hidráulica, paredes, portões...', full:true},
+      {k:'instalacoes', l:'Instalações e equipamentos incluídos', t:'textarea', p:'Ex.: mezanino, pontes rolantes, quadros elétricos, câmeras, sistema de incêndio...', full:true},
+      {k:'excluido', l:'O que está expressamente excluído da locação', t:'textarea', p:'Ex.: Prédio A e Prédio B (objeto do Contrato 1)...', full:true}
+    ]
+  },
+  {
+    id:'F2', title:'Bloco F — Condições Financeiras (L2)', desc:'',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoF',
+    fields:[
+      {k:'valorAluguel', l:'Valor mensal do aluguel (R$)', t:'text', p:'Valor em reais por extenso e numeral'},
+      {k:'vencimento', l:'Dia de vencimento', t:'text', p:'Ex.: todo dia 10 de cada mês'},
+      {k:'formaPagamento', l:'Forma de pagamento', t:'text', p:'PIX, TED, boleto — dados bancários do locador'},
+      {k:'multaAtraso', l:'Multa por atraso', t:'text', p:'Ex.: 2% sobre o valor devido'},
+      {k:'jurosMora', l:'Juros de mora', t:'text', p:'Ex.: 1% ao mês'},
+      {k:'desconto', l:'Desconto por pontualidade (se houver)', t:'text', p:'% de desconto e condição'},
+      {k:'encargos', l:'Encargos de responsabilidade do locatário', t:'textarea', p:'Energia, água, internet, IPTU proporcional...', full:true},
+      {k:'carencia', l:'Carência ou desconto inicial (se houver)', t:'text', p:'Ex.: 1 mês sem pagamento para reforma...', full:true}
+    ]
+  },
+  {
+    id:'G2', title:'Bloco G — Prazo e Rescisão (L2)', desc:'',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoG',
+    fields:[
+      {k:'dataInicio', l:'Data de início', t:'text', p:'DD/MM/AAAA'},
+      {k:'prazo', l:'Prazo total', t:'text', p:'Ex.: 24, 36 ou 60 meses'},
+      {k:'renovacao', l:'Renovação automática', t:'text', p:'Sim/Não — prazo de renovação e aviso para não renovar'},
+      {k:'avisoPrevio', l:'Aviso prévio para rescisão', t:'text', p:'Ex.: 30 ou 60 dias de antecedência'},
+      {k:'multaLocatario', l:'Multa por rescisão antecipada pelo locatário', t:'text', p:'Ex.: 3 aluguéis vigentes, proporcional ao tempo restante'},
+      {k:'multaLocador', l:'Multa por rescisão antecipada pelo locador', t:'text', p:'Penalidade equivalente ao locatário ou assimétrica?'},
+      {k:'rescisaoImediata', l:'Hipóteses de rescisão imediata (sem multa)', t:'textarea', p:'Inadimplência, sinistro total, desapropriação, uso indevido...', full:true}
+    ]
+  },
+  {
+    id:'H2', title:'Bloco H — Garantia Locatícia (L2)', desc:'',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoH',
+    fields:[
+      {k:'modalidade', l:'Modalidade de garantia', t:'text', p:'Caução, fiança, seguro-fiança ou título de capitalização', full:true},
+      {k:'valorGarantia', l:'Valor da garantia', t:'text', p:'Ex.: 3 aluguéis (para caução em dinheiro)'},
+      {k:'dadosFiador', l:'Dados do fiador (se fiança)', t:'text', p:'Nome, CPF, estado civil, profissão, bem de garantia'},
+      {k:'liberacao', l:'Condições de liberação da garantia', t:'text', p:'Após vistoria de saída aprovada, quitação de encargos...'}
+    ]
+  },
+  {
+    id:'I2', title:'Bloco I — Condições Especiais (L2)', desc:'',
+    tag:'Contrato 2', tagClass:'ind',
+    path:'contrato2.blocoI',
+    fields:[
+      {k:'obras', l:'Obras e benfeitorias nos prédios locados', t:'textarea', p:'Quais obras estão autorizadas? Aprovação prévia? Quem paga? O que fica ao final?', full:true},
+      {k:'sublocacao', l:'Sublocação permitida?', t:'text', p:'Sim/Não — se sim, sob quais condições'},
+      {k:'cessao', l:'Cessão da locação permitida?', t:'text', p:'Sim/Não — ex.: em caso de venda da empresa'},
+      {k:'vagas', l:'Vagas de estacionamento exclusivas', t:'text', p:'Quantidade e localização (incluir no croqui)'},
+      {k:'horario', l:'Horário de acesso ao imóvel', t:'text', p:'Funcionamento 24h, dias úteis, finais de semana...'},
+      {k:'outras', l:'Outras condições relevantes', t:'textarea', p:'Seguro do imóvel, equipamentos, restrições ambientais, licenciamento...', full:true}
+    ]
+  },
+  {
+    id:'Z', title:'Resumo da Ficha', desc:'Visão consolidada de todos os campos por status.',
+    tag:'', tagClass:'',
+    path:null, fields:[]
+  }
+];
+
+const BLOCK_ORDER = BLOCKS.map(b => b.id);
+
+// ─── DATA UTILS ──────────────────────────────────────────
+function emptyData(nome) {
+  const d = { nome: nome||'Novo Contrato', criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+  BLOCKS.forEach(b => {
+    if (!b.path || b.id === 'Z') return;
+    let obj = d;
+    const parts = b.path.split('.');
+    parts.forEach((p,i) => {
+      if (i === parts.length-1) {
+        if (!obj[p]) obj[p] = {};
+        b.fields.forEach(f => { if (!obj[p][f.k]) obj[p][f.k] = {v:'',s:''}; });
+      } else {
+        if (!obj[p]) obj[p] = {};
+        obj = obj[p];
+      }
+    });
+  });
+  return d;
+}
+
+function getFieldData(block) {
+  if (!S.current || !block.path) return {};
+  const parts = block.path.split('.');
+  let obj = S.current;
+  for (const p of parts) { obj = obj?.[p]; }
+  return obj || {};
+}
+
+function setFieldValue(block, fieldKey, type, value) {
+  if (!S.current || !block.path) return;
+  const parts = block.path.split('.');
+  let obj = S.current;
+  for (let i=0; i<parts.length-1; i++) { obj = obj[parts[i]]; }
+  const last = parts[parts.length-1];
+  if (!obj[last]) obj[last] = {};
+  if (!obj[last][fieldKey]) obj[last][fieldKey] = {v:'',s:''};
+  obj[last][fieldKey][type] = value;
+  S.dirty = true;
+  updateSaveStatus();
+  updateProgress();
+}
+
+// ─── GITHUB HELPERS ──────────────────────────────────────
+async function testConnection() {
+  const t = document.getElementById('tokenInput').value.trim();
+  if (!t) { toast('Insira o token antes de testar.','error'); return; }
+  localStorage.setItem('gh_token', t);
+  document.getElementById('testBtn').textContent = 'Testando...';
+  document.getElementById('testBtn').disabled = true;
+  const ok = await GH.test();
+  document.getElementById('testBtn').textContent = 'Testar conexão';
+  document.getElementById('testBtn').disabled = false;
+  if (ok) toast('Conexão bem-sucedida!','success');
+  else toast('Falha na conexão. Verifique o token e se o repositório existe.','error');
+}
+
+async function saveConfig() {
+  const t = document.getElementById('tokenInput').value.trim();
+  if (!t) { toast('Insira o token.','error'); return; }
+  localStorage.setItem('gh_token', t);
+  document.getElementById('configModal').classList.add('hidden');
+  toast('Configuração salva.','success');
+  await loadContractList();
+}
+
+function showConfig() {
+  document.getElementById('tokenInput').value = localStorage.getItem('gh_token')||'';
+  document.getElementById('configModal').classList.remove('hidden');
+}
+
+// ─── CONTRACT LIST ────────────────────────────────────────
+async function loadContractList() {
+  S.contracts = await GH.list();
+  renderContractList();
+}
+
+function renderContractList() {
+  const el = document.getElementById('contractList');
+  if (!S.contracts.length) {
+    el.innerHTML = `<div style="padding:.5rem 1rem;font-size:11px;color:var(--sidebar-muted)">Nenhum contrato salvo</div>`;
+    return;
+  }
+  el.innerHTML = S.contracts.map(c => {
+    const name = c.name.replace('.json','').replace(/_/g,' ');
+    const active = S.fname === c.name ? 'active' : '';
+    return `<div class="contract-item ${active}" onclick="openContract('${c.name}')">
+      <div class="contract-dot"></div>
+      <div><div class="ci-name">${name}</div><div class="ci-date">${c.name}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// ─── CONTRACT OPEN / NEW ─────────────────────────────────
+async function openContract(fname) {
+  setSaveStatus('loading','Carregando...');
+  try {
+    const { content, sha } = await GH.get(fname);
+    S.current = content;
+    S.sha = sha;
+    S.fname = fname;
+    S.dirty = false;
+    S.block = 'A';
+    enterEditMode();
+    renderBlock('A');
+    setSaveStatus('ok','Salvo');
+    renderContractList();
+  } catch(e) {
+    toast('Erro ao carregar: '+e.message,'error');
+    setSaveStatus('ok','Pronto');
+  }
+}
+
+function newContract() {
+  S.current = emptyData('Novo Contrato');
+  S.sha = null;
+  S.fname = null;
+  S.dirty = true;
+  S.block = 'A';
+  enterEditMode();
+  renderBlock('A');
+  setSaveStatus('dirty','Não salvo');
+}
+
+function enterEditMode() {
+  document.getElementById('topbarSep').style.display='';
+  document.getElementById('contractNameInput').classList.remove('hidden');
+  document.getElementById('contractNameInput').value = S.current.nome || 'Novo Contrato';
+  document.getElementById('saveBtn').classList.remove('hidden');
+  document.getElementById('progressWrap').classList.remove('hidden');
+  buildBlockNav();
+  updateProgress();
+}
+
+function updateContractName(v) {
+  if (!S.current) return;
+  S.current.nome = v;
+  S.dirty = true;
+  updateSaveStatus();
+}
+
+// ─── BLOCK NAV ───────────────────────────────────────────
+function buildBlockNav() {
+  const nav = document.getElementById('blockNav');
+  nav.classList.remove('hidden');
+  nav.innerHTML = `<div class="sidebar-section">Seções</div>` + BLOCKS.map(b => {
+    const active = S.block === b.id ? 'active' : '';
+    const pct = b.path ? blockProgress(b) : '';
+    return `<button class="sidebar-item ${active}" id="nav-${b.id}" onclick="renderBlock('${b.id}')">
+      <span class="dot"></span>
+      <span class="label">${b.title.replace('Bloco ','')}</span>
+      ${pct !== '' ? `<span class="pct">${pct}%</span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function blockProgress(block) {
+  if (!S.current || !block.path) return '';
+  const data = getFieldData(block);
+  const total = block.fields.length;
+  if (!total) return '';
+  const filled = block.fields.filter(f => data[f.k]?.s === 'preenchido').length;
+  return Math.round((filled/total)*100);
+}
+
+// ─── RENDER BLOCK ────────────────────────────────────────
+function renderBlock(blockId) {
+  S.block = blockId;
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById(`nav-${blockId}`);
+  if (nav) nav.classList.add('active');
+
+  const block = BLOCKS.find(b => b.id === blockId);
+  if (!block) return;
+
+  const main = document.getElementById('mainContent');
+
+  if (blockId === 'Z') {
+    main.innerHTML = renderSummary();
+    return;
+  }
+
+  const data = getFieldData(block);
+  const idx = BLOCK_ORDER.indexOf(blockId);
+  const prev = idx > 0 ? BLOCK_ORDER[idx-1] : null;
+  const next = idx < BLOCK_ORDER.length-1 ? BLOCK_ORDER[idx+1] : null;
+
+  let html = `<div class="form-block">
+    <div class="block-header">
+      <h2>${block.title}</h2>
+      ${block.desc ? `<p>${block.desc}</p>` : ''}
+    </div>`;
+
+  if (block.tag) html += `<div class="part-tag ${block.tagClass}">${block.tag}</div>`;
+
+  html += `<div class="field-grid">`;
+
+  block.fields.forEach(f => {
+    const fd = data[f.k] || {v:'',s:''};
+    const classes = f.full ? 'field-group field-full' : 'field-group';
+    const selClass = fd.s || '';
+    html += `<div class="${classes}">
+      <div class="field-row">
+        <label class="field-label">${f.l}</label>
+        <select class="status-sel ${selClass}" onchange="handleStatus('${blockId}','${f.k}',this)">
+          <option value="" ${!fd.s?'selected':''}>Status</option>
+          <option value="preenchido" ${fd.s==='preenchido'?'selected':''}>Preenchido</option>
+          <option value="aberto" ${fd.s==='aberto'?'selected':''}>Em aberto</option>
+          <option value="negociacao" ${fd.s==='negociacao'?'selected':''}>Em negociação</option>
+        </select>
+      </div>`;
+
+    if (f.t === 'textarea') {
+      html += `<textarea class="field-input" rows="3" placeholder="${f.p}" oninput="handleInput('${blockId}','${f.k}',this)">${fd.v||''}</textarea>`;
+    } else {
+      html += `<input type="text" class="field-input" placeholder="${f.p}" value="${(fd.v||'').replace(/"/g,'&quot;')}" oninput="handleInput('${blockId}','${f.k}',this)">`;
+    }
+
+    if (f.note) {
+      html += `<div class="note ${f.note.type}">${f.note.text}</div>`;
+    }
+
+    html += `</div>`;
+  });
+
+  html += `</div>`;
+
+  html += `<div class="block-nav">
+    ${prev ? `<button class="btn" onclick="renderBlock('${prev}')">← Anterior</button>` : '<div></div>'}
+    ${next ? `<button class="btn primary" onclick="renderBlock('${next}')">Próximo →</button>` : '<div></div>'}
+  </div></div>`;
+
+  main.innerHTML = html;
+  main.scrollTop = 0;
+}
+
+function handleInput(blockId, fieldKey, el) {
+  const block = BLOCKS.find(b => b.id === blockId);
+  setFieldValue(block, fieldKey, 'v', el.value);
+}
+
+function handleStatus(blockId, fieldKey, el) {
+  const block = BLOCKS.find(b => b.id === blockId);
+  setFieldValue(block, fieldKey, 's', el.value);
+  el.className = `status-sel ${el.value}`;
+  buildBlockNav();
+}
+
+// ─── SUMMARY ─────────────────────────────────────────────
+function renderSummary() {
+  let html = `<div class="form-block"><div class="block-header"><h2>Resumo da Ficha</h2><p>Status de preenchimento por bloco.</p></div>`;
+
+  const statMap = {preenchido:'preenchido',aberto:'aberto',negociacao:'negociacao','':(s)=>'sem'};
+
+  const groups = [
+    {title:'Parte Comum', ids:['A','B','C']},
+    {title:'Contrato 1', ids:['D1','E1','F1','G1','H1','I1']},
+    {title:'Contrato 2', ids:['D2','E2','F2','G2','H2','I2']}
+  ];
+
+  groups.forEach(g => {
+    html += `<h3 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:1.25rem 0 .75rem">${g.title}</h3>`;
+    html += `<div class="summary-grid" style="grid-template-columns:${g.ids.length===3?'1fr 1fr 1fr':'1fr 1fr 1fr'};margin-bottom:0">`;
+
+    g.ids.forEach(id => {
+      const block = BLOCKS.find(b => b.id === id);
+      if (!block || !block.path) return;
+      const data = getFieldData(block);
+      html += `<div class="summary-card">
+        <h4>${block.title.replace('Bloco ','').replace(/ —.*/,'')}</h4>`;
+      block.fields.forEach(f => {
+        const fd = data[f.k] || {v:'',s:''};
+        const s = fd.s || '';
+        const badgeClass = s || 'sem';
+        const badgeText = {preenchido:'Preenchido',aberto:'Em aberto',negociacao:'Negociação','sem':'Sem status'}[badgeClass];
+        html += `<div class="summary-row">
+          <span class="sr-label" title="${f.l}">${f.l}</span>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  html += `<div class="block-nav">
+    <button class="btn" onclick="renderBlock('I2')">← Anterior</button>
+    <button class="btn primary" onclick="saveCurrentContract()">Salvar no GitHub</button>
+  </div></div>`;
+
+  return html;
+}
+
+// ─── SAVE ────────────────────────────────────────────────
+let saveTimer = null;
+
+function updateSaveStatus() {
+  if (S.dirty) setSaveStatus('dirty','Não salvo');
+}
+
+function setSaveStatus(state, label) {
+  const dot = document.getElementById('saveDot');
+  const lbl = document.getElementById('saveLabel');
+  dot.className = 'dot';
+  if (state === 'saving') dot.classList.add('saving');
+  if (state === 'error') dot.classList.add('error');
+  if (state === 'dirty') { dot.style.background='var(--amber)'; }
+  else if (state === 'ok') { dot.style.background='var(--green)'; }
+  lbl.textContent = label;
+}
+
+async function saveCurrentContract() {
+  if (!S.current) return;
+  if (S.saving) return;
+  S.saving = true;
+  setSaveStatus('saving','Salvando...');
+  document.getElementById('saveBtn').disabled = true;
+
+  S.current.atualizadoEm = new Date().toISOString();
+
+  const rawName = S.current.nome || 'contrato';
+  const safeName = rawName.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/_+/g,'_').substring(0,40);
+  const fname = S.fname || `${safeName}_${Date.now()}.json`;
+
+  try {
+    const newSha = await GH.put(fname, S.current, S.sha);
+    S.sha = newSha;
+    S.fname = fname;
+    S.dirty = false;
+    S.saving = false;
+    setSaveStatus('ok','Salvo');
+    document.getElementById('saveBtn').disabled = false;
+    toast('Contrato salvo com sucesso.','success');
+    await loadContractList();
+  } catch(e) {
+    S.saving = false;
+    setSaveStatus('error','Erro ao salvar');
+    document.getElementById('saveBtn').disabled = false;
+    toast('Erro ao salvar: '+e.message,'error');
+  }
+}
+
+// ─── PROGRESS ────────────────────────────────────────────
+function updateProgress() {
+  if (!S.current) return;
+  let total = 0, filled = 0;
+  BLOCKS.forEach(b => {
+    if (!b.path || b.id === 'Z') return;
+    const data = getFieldData(b);
+    b.fields.forEach(f => {
+      total++;
+      if (data[f.k]?.s === 'preenchido') filled++;
+    });
+  });
+  const pct = total ? Math.round((filled/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressLabel').textContent = `${pct}% preenchido (${filled}/${total} campos)`;
+}
+
+// ─── TOAST ───────────────────────────────────────────────
+function toast(msg, type='info') {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─── HOME SCREEN ─────────────────────────────────────────
+function renderHome() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="home">
+      <h1>Fichas de Locação</h1>
+      <p>Gerencie os levantamentos de dados para os contratos de locação comercial.<br>
+      Selecione um contrato existente na barra lateral ou crie um novo.</p>
+      <div class="home-actions">
+        <button class="btn primary" onclick="newContract()">+ Novo contrato</button>
+        <button class="btn" onclick="loadContractList()">Atualizar lista</button>
+      </div>
+      ${S.contracts.length ? '' : '<p class="home-empty">Nenhum contrato salvo ainda.</p>'}
+    </div>`;
+}
+
+// ─── PASSWORD ────────────────────────────────────────────
+const PASS = '4426';
+
+function checkPassword() {
+  const val = document.getElementById('passwordInput').value;
+  if (val === PASS) {
+    sessionStorage.setItem('auth','1');
+    document.getElementById('passwordModal').classList.add('hidden');
+    document.getElementById('passwordInput').value = '';
+    startApp();
+  } else {
+    document.getElementById('passwordError').style.display = 'block';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordInput').focus();
+  }
+}
+
+// ─── INIT ────────────────────────────────────────────────
+async function init() {
+  if (sessionStorage.getItem('auth') !== '1') {
+    document.getElementById('passwordModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('passwordInput').focus(), 100);
+    return;
+  }
+  startApp();
+}
+
+async function startApp() {
+  const token = localStorage.getItem('gh_token');
+  if (!token) {
+    document.getElementById('configModal').classList.remove('hidden');
+    renderHome();
+    return;
+  }
+  document.getElementById('configModal').classList.add('hidden');
+  renderHome();
+  await loadContractList();
+}
+
+init();
+
+// Auto-save a cada 90 segundos se houver alterações
+setInterval(async () => {
+  if (S.dirty && S.current && !S.saving) {
+    await saveCurrentContract();
+  }
+}, 90000);
+</script>
+</body>
+</html>
